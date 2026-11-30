@@ -1012,7 +1012,7 @@
         </table>
       </div>
       <div style="font-size:11.5px;color:var(--muted);padding:10px 14px 4px;line-height:1.5;">
-        Catatan: batasan maksimal capaian mengikuti Surat Penetapan KPI 2026 &mdash; ALA = 120% dari target, SLA = 100% (Uji Pemahaman Program, Peningkatan Digital Service), Sesuai Capaian (Jumlah Penerimaan Iuran) = tanpa batas. Churn Rate dihitung terbalik (makin kecil makin baik). Indikator Boom (pengurang) dan indikator tanpa target tidak disimulasikan &mdash; skor tetap.
+        Catatan: batasan maksimal capaian mengikuti Surat Penetapan KPI 2026 &mdash; ALA = 120% dari target, SLA = 100% (Uji Pemahaman Program, Peningkatan Digital Service), Sesuai Capaian (Jumlah Penerimaan Iuran, TK Aktif PU, TK Aktif BPU) = tanpa batas. Churn Rate dihitung terbalik (makin kecil makin baik). Indikator Boom (pengurang) dan indikator tanpa target tidak disimulasikan &mdash; skor tetap.
         Perkiraan peringkat membandingkan skor simulasi dengan skor aktual unit lain pada kelas yang sama.
       </div>
     </div>
@@ -1874,7 +1874,7 @@ function initSimulasiPage(){
 function simCapRatio(r){
   // Batasan maksimal sesuai Surat Penetapan KPI 2026: ALA = 120%, SLA = 100%, Sesuai Capaian = tanpa batas
   const n = (r.nama||'').toLowerCase();
-  if(/jumlah penerimaan iuran/.test(n)) return Infinity;
+  if(/jumlah penerimaan iuran/.test(n) || /^tk aktif (pu|bpu)\b/.test(n)) return Infinity;
   if(/uji pemahaman|digital service/.test(n) || r.kategori === 'ADD/MIN') return 1.0;
   return 1.2;
 }
@@ -1976,9 +1976,12 @@ function renderSimulasiPage(){
     const add = ref.editable ? (ref.adds[r.kodeDetil] || 0) : 0;
     const realSim = r.realisasi + add;
     let delta = 0, pctSim = r.pct;
-    if(ref.editable){
-      delta = (simRatio(r, realSim) - simRatio(r, r.realisasi)) * r.bobot;
-      pctSim = Math.max(0, r.pct + (simRatio(r, realSim) - simRatio(r, r.realisasi)) * 100);
+    if(ref.editable && add !== 0){
+      const cap = simCapRatio(r);
+      const baseRatio = Math.min(r.pct/100, cap);
+      const newRatio = simRatio(r, realSim);
+      delta = (newRatio - baseRatio) * r.bobot;
+      pctSim = newRatio * 100;
     }
     ref.delta = delta;
     ref.simScore = r.score + delta;
