@@ -220,9 +220,14 @@
   .msel-all{font-weight:700;border-bottom:1px solid var(--line);border-radius:0 !important;margin-bottom:4px;}
 
 
-  .sim-table th:first-child,.sim-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:200px;box-shadow:2px 0 0 var(--line);}
+  .sim-table th:first-child,.sim-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:170px;max-width:220px;white-space:normal;box-shadow:2px 0 0 var(--line);}
   .sim-table thead th:first-child{z-index:3;}
   .sim-table tfoot td:first-child{background:#fff;}
+  .sim-table thead th{white-space:normal;line-height:1.25;vertical-align:bottom;text-align:right;}
+  .sim-table thead th:first-child,.sim-table thead th:nth-child(2){text-align:left;}
+  .sim-table th.num,.sim-table td.num{padding-left:6px;padding-right:6px;}
+  .sim-in{width:96px !important;}
+  .sim-table thead th.num{max-width:84px;min-width:60px;}
   .sim-btn{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;}
   .sim-btn:hover{background:var(--blue-bg);}
   th.sim-col{background:var(--blue-bg);}
@@ -950,7 +955,7 @@
       <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;">
         <div style="font-size:12px;color:var(--muted);max-width:420px;text-align:right;">
           Isi kolom <b>Tambah realisasi</b> (satuan sama dengan kolom Realisasi). Skor dihitung ulang dengan rumus KPI 2026:
-          skor = (realisasi / target) &times; bobot, dibatasi batas maksimal indikator.
+          skor = (realisasi / target) &times; bobot, dibatasi batasan maksimal (ALA 120%, SLA 100%).
         </div>
         <button type="button" id="simReset" class="sim-btn">Reset input</button>
       </div>
@@ -1007,8 +1012,7 @@
         </table>
       </div>
       <div style="font-size:11.5px;color:var(--muted);padding:10px 14px 4px;line-height:1.5;">
-        Catatan: batas maksimal capaian diambil dari kolom threshold data KPI (umumnya 120% dari target; "sesuai capaian" = tanpa batas).
-        Churn Rate dihitung terbalik (makin kecil makin baik). Indikator Boom (pengurang) dan indikator tanpa target tidak disimulasikan &mdash; skor tetap.
+        Catatan: batasan maksimal capaian mengikuti Surat Penetapan KPI 2026 &mdash; ALA = 120% dari target, SLA = 100% (Uji Pemahaman Program, Peningkatan Digital Service), Sesuai Capaian (Jumlah Penerimaan Iuran) = tanpa batas. Churn Rate dihitung terbalik (makin kecil makin baik). Indikator Boom (pengurang) dan indikator tanpa target tidak disimulasikan &mdash; skor tetap.
         Perkiraan peringkat membandingkan skor simulasi dengan skor aktual unit lain pada kelas yang sama.
       </div>
     </div>
@@ -1868,8 +1872,11 @@ function initSimulasiPage(){
 }
 
 function simCapRatio(r){
-  const ratio = r.target > 0 ? r.thr / r.target : 0;
-  return (ratio > 0 && ratio <= 2) ? ratio : Infinity;
+  // Batasan maksimal sesuai Surat Penetapan KPI 2026: ALA = 120%, SLA = 100%, Sesuai Capaian = tanpa batas
+  const n = (r.nama||'').toLowerCase();
+  if(/jumlah penerimaan iuran/.test(n)) return Infinity;
+  if(/uji pemahaman|digital service/.test(n) || r.kategori === 'ADD/MIN') return 1.0;
+  return 1.2;
 }
 
 function simRatio(r, real){
