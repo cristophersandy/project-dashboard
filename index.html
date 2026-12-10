@@ -298,6 +298,11 @@
   .iproj-ava.sm{width:34px;height:34px;font-size:12px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);}
   .winner-photo{position:relative;display:flex;justify-content:center;margin:2px 0 10px;}
   .winner-photo .winner-crown{position:absolute;top:-8px;left:50%;transform:translateX(18px);font-size:22px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));z-index:2;}
+  .iproj-ava.lg{width:84px;height:84px;font-size:28px;border:3px solid #fff;box-shadow:0 0 0 2px #0B57D0,0 4px 12px rgba(11,87,208,.25);}
+  .det-profile{display:flex;align-items:center;gap:16px;margin:0 0 16px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px;}
+  .det-profile:empty{display:none;}
+  .det-profile .dp-name{font-size:18px;font-weight:700;color:var(--ink);line-height:1.25;}
+  .det-profile .dp-sub{font-size:12.5px;color:var(--muted);margin-top:3px;}
   .top5-row.r1 .iproj-ava.sm{box-shadow:0 0 0 2px #E8B100;}
   .top5-section{margin-bottom:24px;}
   .top5-head{margin-bottom:14px;}
@@ -1594,6 +1599,8 @@
         </div>
         <button type="button" class="cmp-link-btn" id="iprojDetailCompareBtn">&#8644; Bandingkan dengan pegawai lain</button>
       </div>
+
+      <div class="det-profile" id="iprojDetProfile"></div>
 
       <div class="kpi-row six">
         <div class="kpi-card">
@@ -4998,6 +5005,7 @@ function loadFotoMap(){
         iprojFotoByNpk = byNpk; iprojFotoByName = byName;
         renderIProjWinners();
         renderIProjTop5();
+        if(typeof renderIProjectDetail === 'function') renderIProjectDetail();
       }catch(e){}
     },
     error: function(){}
@@ -5485,6 +5493,16 @@ function renderIProjectDetail(){
   const rows = iprojRowsByEmp[iprojSelectedKeps] || [];
   const emp = iprojEmployees.find(e => e.keps === iprojSelectedKeps);
 
+  const prof = document.getElementById('iprojDetProfile');
+  prof.innerHTML = '';
+  if(emp){
+    prof.appendChild(iprojAvatar(emp, 'lg'));
+    const info = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'dp-name'; nm.textContent = emp.nama;
+    const sb = document.createElement('div'); sb.className = 'dp-sub'; sb.textContent = emp.jab + ' \u00B7 ' + emp.cabNama;
+    info.appendChild(nm); info.appendChild(sb);
+    prof.appendChild(info);
+  }
   document.getElementById('iprojDetCab').textContent = emp ? emp.cabNama : '—';
   document.getElementById('iprojDetJab').textContent = emp ? emp.jab : '—';
   document.getElementById('iprojDetCount').textContent = emp ? emp.jmlPar : '—';
