@@ -1703,6 +1703,7 @@ const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvtCO0B41vi76V
 const HIST_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvtCO0B41vi76Vj0nHO3edY3Bqa39PG_5xRQJuvgxG6WeSC4JY62cAtG67HtyoTSyQ-W7CFDxWcrXq/pub?gid=1610976773&single=true&output=csv";
 const SUMMARY_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvtCO0B41vi76Vj0nHO3edY3Bqa39PG_5xRQJuvgxG6WeSC4JY62cAtG67HtyoTSyQ-W7CFDxWcrXq/pub?gid=1211227761&single=true&output=csv";
 const WEEKLY_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvtCO0B41vi76Vj0nHO3edY3Bqa39PG_5xRQJuvgxG6WeSC4JY62cAtG67HtyoTSyQ-W7CFDxWcrXq/pub?gid=1876991270&single=true&output=csv";
+const FOTO_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvtCO0B41vi76Vj0nHO3edY3Bqa39PG_5xRQJuvgxG6WeSC4JY62cAtG67HtyoTSyQ-W7CFDxWcrXq/pub?gid=14598917&single=true&output=csv";
 const IPROJECT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvtCO0B41vi76Vj0nHO3edY3Bqa39PG_5xRQJuvgxG6WeSC4JY62cAtG67HtyoTSyQ-W7CFDxWcrXq/pub?gid=1628858826&single=true&output=csv";
 let IPROJECT_DATA = [];      // diisi dari sheet "iproject" (live)
 const IPROJECT_CAB_NAME = {"L00":"Semarang Pemuda","L34":"Kendal Soekarno Hatta","L01":"Surakarta","L12":"Sukoharjo Slamet Riyadi","L22":"Karanganyar Triyagan","L24":"Sragen Sukowati","L02":"Cilacap","L25":"Kebumen Pemuda","L03":"Yogyakarta","L13":"Sleman Godean","L16":"Bantul Ringin Harjo","L17":"Gunung Kidul Wonosari","L18":"Kulon Progo  Wates","L04":"Pekalongan","L23":"Pemalang Perintis Kemerdekaan","L28":"Batang Kauman","L05":"Kudus","L19":"Jepara Wahid Hasyim","L20":"Pati Susanto","L27":"Blora Ahmad Yani","L32":"Rembang Kartini","L06":"Magelang","L29":"Temanggung Kertosari","L30":"Purworejo Tentara Pelajar","L31":"Wonosobo Muntang","L07":"Tegal","L33":"Brebes Ahmad Yani","L08":"Klaten","L14":"Boyolali Randusari","L09":"Purwokerto","L15":"Purbalingga Ahmad Yani","L26":"Banjarnegara Pemuda","L10":"Ungaran","L11":"Semarang Majapahit","L21":"Grobogan Purwodadi","905":"Kantor Wilayah Jateng & DIY"};
@@ -4901,6 +4902,7 @@ function loadIProjectData(){
         document.getElementById('iprojLoadingState').classList.add('hidden');
         document.getElementById('iprojContent').classList.remove('hidden');
         initIProject();
+        loadFotoMap();
         updateHeaderDate();
       }catch(err){ fail(err.message); }
     },
@@ -4972,6 +4974,35 @@ function iprojInitials(nama){
   if(!w.length) return '?';
   return (w[0][0] + (w.length > 1 ? w[w.length-1][0] : '')).toUpperCase();
 }
+let iprojFotoByNpk = {}, iprojFotoByName = {};
+function iprojNameKey(n){ return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+function iprojPhotoUrl(emp){
+  return iprojFotoByNpk[String(emp.keps).trim()] || iprojFotoByName[iprojNameKey(emp.nama)]
+    || (IPROJ_PHOTO_BASE + encodeURIComponent(emp.keps) + '.jpg');
+}
+function loadFotoMap(){
+  if(typeof Papa === 'undefined') return;
+  Papa.parse(FOTO_CSV_URL + '&cb=' + Date.now(), {
+    download: true, header: true, skipEmptyLines: true,
+    complete: function(res){
+      try{
+        const byNpk = {}, byName = {};
+        res.data.forEach(r => {
+          const url = (r.photolink || '').trim();
+          if(!/^https?:\/\//i.test(url)) return;
+          const npk = String(r.NPK || r.npk || '').trim();
+          if(npk) byNpk[npk] = url;
+          const k = iprojNameKey(r['Nama Pegawai'] || r.nama);
+          if(k) byName[k] = url;
+        });
+        iprojFotoByNpk = byNpk; iprojFotoByName = byName;
+        renderIProjWinners();
+        renderIProjTop5();
+      }catch(e){}
+    },
+    error: function(){}
+  });
+}
 function iprojAvatar(emp, size){
   const d = document.createElement('div');
   d.className = 'iproj-ava ' + size;
@@ -4980,7 +5011,7 @@ function iprojAvatar(emp, size){
   img.alt = emp.nama || '';
   img.referrerPolicy = 'no-referrer';
   img.onload = () => { d.textContent = ''; d.appendChild(img); };
-  img.src = IPROJ_PHOTO_BASE + encodeURIComponent(emp.keps) + '.jpg';
+  img.src = iprojPhotoUrl(emp);
   return d;
 }
 
