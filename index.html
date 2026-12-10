@@ -291,6 +291,14 @@
     margin-top:9px;
   }
 
+  /* ---- foto pegawai (I-PROJECT) ---- */
+  .iproj-ava{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#DCE6F5,#B9CBE6);color:#1D3A6B;font-weight:700;flex:0 0 auto;user-select:none;}
+  .iproj-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;}
+  .iproj-ava.xl{width:92px;height:92px;font-size:30px;border:3px solid #E8B100;box-shadow:0 4px 14px rgba(196,145,15,0.35);}
+  .iproj-ava.sm{width:34px;height:34px;font-size:12px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);}
+  .winner-photo{position:relative;display:flex;justify-content:center;margin:2px 0 10px;}
+  .winner-photo .winner-crown{position:absolute;top:-8px;left:50%;transform:translateX(18px);font-size:22px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));z-index:2;}
+  .top5-row.r1 .iproj-ava.sm{box-shadow:0 0 0 2px #E8B100;}
   .top5-section{margin-bottom:24px;}
   .top5-head{margin-bottom:14px;}
   .top5-head h2{font-size:16px;margin:0;font-weight:700;color:var(--ink);}
@@ -4957,6 +4965,25 @@ function initIProject(){
 }
 
 
+/* ---- foto pegawai: URL foto HCIS berpola {NPK}.jpg; gagal muat -> inisial ---- */
+const IPROJ_PHOTO_BASE = 'https://hcis.bpjsketenagakerjaan.go.id/hcis/sunfish5upload/ehrm/photo/';
+function iprojInitials(nama){
+  const w = String(nama||'').replace(/[^A-Za-z\u00C0-\u024F\s]/g,' ').trim().split(/\s+/).filter(Boolean);
+  if(!w.length) return '?';
+  return (w[0][0] + (w.length > 1 ? w[w.length-1][0] : '')).toUpperCase();
+}
+function iprojAvatar(emp, size){
+  const d = document.createElement('div');
+  d.className = 'iproj-ava ' + size;
+  d.textContent = iprojInitials(emp.nama);
+  const img = new Image();
+  img.alt = emp.nama || '';
+  img.referrerPolicy = 'no-referrer';
+  img.onload = () => { d.textContent = ''; d.appendChild(img); };
+  img.src = IPROJ_PHOTO_BASE + encodeURIComponent(emp.keps) + '.jpg';
+  return d;
+}
+
 function renderIProjTop5(){
   const cfg = [['AR','AR'],['ARK','ARK'],['ARP','ARP'],['WRK','WASRIK'],['PAP','PAP'],['PAPK','PAPK']];
   const grid = document.getElementById('iprojTop5Grid');
@@ -4974,6 +5001,7 @@ function renderIProjTop5(){
       row.innerHTML = '<div class="top5-rank">'+rk+'</div><div class="top5-info"><div class="top5-name"></div><div class="top5-cab"></div></div><div class="top5-score">'+fmtScore(e.skor)+'</div>';
       row.querySelector('.top5-name').textContent = e.nama;
       row.querySelector('.top5-cab').textContent = e.cabNama;
+      row.insertBefore(iprojAvatar(e,'sm'), row.querySelector('.top5-info'));
       row.onclick = () => iprojShowDetailFor(e.keps);
       card.appendChild(row);
     });
@@ -5114,6 +5142,8 @@ function renderIProjWinners(){
 
     if(!contenders.length){
       card.classList.add('empty');
+      const ph0 = card.querySelector('.winner-photo'); if(ph0) ph0.remove();
+      card.querySelector('.winner-trophy').style.display = '';
       nameEl.textContent = 'Belum ada data';
       cabEl.textContent = '';
       scoreEl.textContent = '—';
@@ -5123,6 +5153,15 @@ function renderIProjWinners(){
 
     const winner = contenders.reduce((best, e) => e.skor > best.skor ? e : best, contenders[0]);
     card.classList.remove('empty');
+    const old = card.querySelector('.winner-photo'); if(old) old.remove();
+    const ph = document.createElement('div');
+    ph.className = 'winner-photo';
+    ph.appendChild(iprojAvatar(winner,'xl'));
+    const crown = document.createElement('span'); crown.className = 'winner-crown'; crown.textContent = '\uD83C\uDFC6';
+    ph.appendChild(crown);
+    const trophy = card.querySelector('.winner-trophy');
+    trophy.style.display = 'none';
+    card.insertBefore(ph, card.querySelector('.winner-jab'));
     nameEl.textContent = winner.nama;
     cabEl.textContent = winner.cabNama;
     scoreEl.textContent = fmtScore(winner.skor);
